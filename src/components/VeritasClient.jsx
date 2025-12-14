@@ -26,9 +26,14 @@ import {
   ChevronUp
 } from "lucide-react";
 
-const BACKEND_URL = "https://veritas-backend-h720.onrender.com/predict";
-const HUMAN_FACE_URL = "http://127.0.0.1:5000/detect_human_face";
-const FACE_2D_URL = "http://127.0.0.1:5000/detect_face";
+// http://127.0.0.1:5000/
+
+const localURL = "http://127.0.0.1:5000";
+const renderURL = "https://veritas-backend-h720.onrender.com";
+
+const BACKEND_URL = `${localURL}/predict`;
+const HUMAN_FACE_URL = `${localURL}/detect_human_face`;
+const FACE_2D_URL = `${localURL}/detect_face`;
 const CLOUDINARY_UPLOAD_URL = "https://api.cloudinary.com/v1_1/dsragzhhv/image/upload";
 const UPLOAD_PRESET = "veritas_unsigned";
 
@@ -293,6 +298,7 @@ export default function VeritasClient({ fetchedData }) {
     if (cropDataUrl) {
       const cropRes = await fetch(cropDataUrl);
       const cropBlob = await cropRes.blob();
+      
       predictFormData.append("file", cropBlob, "face.jpg");
     } else {
       predictFormData.append("file", fileToSend);
@@ -332,10 +338,12 @@ export default function VeritasClient({ fetchedData }) {
     setFeedbackGiven(false);
     
     try {
-      const [uploadResult, aiResult] = await Promise.all([
-        uploadToCloudinary(file),
-        useFaceDetectors ? getPrediction(file) : getDirectPrediction(file),
-      ]);
+      // const [uploadResult, aiResult] = await Promise.all([
+      //   uploadToCloudinary(file),
+      //   useFaceDetectors ? getPrediction(file) : getDirectPrediction(file),
+      // ]);
+      
+      const aiResult = await (useFaceDetectors ? getPrediction(file) : getDirectPrediction(file));
     
       // If a crop was returned, show it instead of the full image
       if (aiResult._cropDataUrl) {
@@ -350,26 +358,26 @@ export default function VeritasClient({ fetchedData }) {
       const probValues = Object.values(aiResult.all_probs);
       const calculatedConfidence = Math.max(...probValues);
     
-      const { data: insertData, error: dbError } = await supabase
-        .from("scans")
-        .insert({
-          filename: file.name,
-          image_url: uploadResult.secure_url,
-          prediction: predictedLabel,
-          confidence: calculatedConfidence,
-          prob_real: aiResult.all_probs.real || 0,
-          prob_2d: aiResult.all_probs["2d"] || 0,
-          prob_3d: aiResult.all_probs["3d"] || 0,
-          prob_ai: aiResult.all_probs.ai || 0,
-        })
-        .select()
-        .single();
+      // const { data: insertData, error: dbError } = await supabase
+      //   .from("scans")
+      //   .insert({
+      //     filename: file.name,
+      //     image_url: uploadResult.secure_url,
+      //     prediction: predictedLabel,
+      //     confidence: calculatedConfidence,
+      //     prob_real: aiResult.all_probs.real || 0,
+      //     prob_2d: aiResult.all_probs["2d"] || 0,
+      //     prob_3d: aiResult.all_probs["3d"] || 0,
+      //     prob_ai: aiResult.all_probs.ai || 0,
+      //   })
+      //   .select()
+      //   .single();
     
-      if (dbError) {
-        console.error("Database Error:", JSON.stringify(dbError, null, 2));
-      } else if (insertData) {
-        setScanId(insertData.id);
-      }
+      // if (dbError) {
+      //   console.error("Database Error:", JSON.stringify(dbError, null, 2));
+      // } else if (insertData) {
+      //   setScanId(insertData.id);
+      // }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -377,18 +385,18 @@ export default function VeritasClient({ fetchedData }) {
     }
   };    
   
-  const handleFeedback = async (status) => {
-    if (!scanId) return;
-    try {
-      const { error } = await supabase
-        .from('scans')
-        .update({ feedback: status })
-        .eq('id', scanId);
-      if (!error) setFeedbackGiven(true);
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  // const handleFeedback = async (status) => {
+  //   if (!scanId) return;
+  //   try {
+  //     const { error } = await supabase
+  //       .from('scans')
+  //       .update({ feedback: status })
+  //       .eq('id', scanId);
+  //     if (!error) setFeedbackGiven(true);
+  //   } catch (err) {
+  //     console.error(err);
+  //   }
+  // };
 
   const toggleChecklist = (index) => {
     setChecklist(prev => ({ ...prev, [index]: !prev[index] }));
@@ -620,7 +628,7 @@ export default function VeritasClient({ fetchedData }) {
                     )}
                   </div>
 
-                  <div className="mt-auto pt-4">
+                  {/* <div className="mt-auto pt-4">
                     {scanId && !feedbackGiven ? (
                         <div className="w-full p-6 bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700 rounded-2xl flex flex-col items-center justify-between gap-4 animate-fadeIn shadow-sm">
                           <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Human Verification</p>
@@ -646,7 +654,7 @@ export default function VeritasClient({ fetchedData }) {
                         </p>
                       </div>
                     ) : null}
-                  </div>
+                  </div> */}
 
                 </div>
               )}
